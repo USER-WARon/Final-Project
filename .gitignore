@@ -1,0 +1,28 @@
+# Secrets & environment variables
+.env
+.env.local
+*.key
+*.pem
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Local model / HuggingFace caches
+.cache/
+huggingface/
+
+# Editor & Windows OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

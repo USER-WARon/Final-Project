@@ -1,0 +1,253 @@
+{
+  "TCK-C055127A": {
+    "ticket_id": "TCK-C055127A",
+    "student_email": "vigneshwaran08042005@gmail.com",
+    "query": "Can I sit for semester exams with 70% attendance if I have a medical certificate?",
+    "category": "policy",
+    "domains": [
+      "attendance",
+      "exam"
+    ],
+    "specialist_report": "Specialist agent unavailable: timed out",
+    "citations": [],
+    "has_conflict": false,
+    "missing_evidence": true,
+    "reviewer_flags": "MISSING EVIDENCE / out of scope | Missing evidence for attendance policy regarding medical certificate.",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your question. At this time we do not have the specific policy information regarding attendance requirements and medical certificates. Our staff will review the relevant regulations and get back to you with a definitive answer.\n\nThank you for your patience.\n\nBest regards,\n[College Name]",
+    "status": "PENDING_APPROVAL",
+    "staff_notes": "",
+    "created_at": "2026-12-04T16:25:13.137964+00:00",
+    "webhook_dispatched": false
+  },
+  "TCK-BED294FF": {
+    "ticket_id": "TCK-BED294FF",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "can i attend the exam with 70% attendance",
+    "category": "policy",
+    "domains": [
+      "attendance",
+      "exam"
+    ],
+    "specialist_report": "Exam eligibility requires 75% attendance per exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance Strict 75% attendance is required to appear for examinations. NO medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket. [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]\nHowever, attendance_rules.pdf, p.1, Section 2: Medical Condonation states that students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. [attendance_rules.pdf, p.1, Section 2: Medical Condonation]\nThese two excerpts conflict regarding whether a student with 70% attendance can attend the exam. The exam_guidelines explicitly prohibit medical exceptions, while attendance_rules allows them. The policy documents do not resolve this contradiction, and no additional evidence is provided to determine which rule applies. Therefore, the answer is that the policy excerpts conflict and do not fully answer the query.",
+    "citations": [
+      "[attendance_rules.pdf, p.1, Section 2: Medical Condonation]",
+      "[exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]"
+    ],
+    "has_conflict": true,
+    "missing_evidence": true,
+    "reviewer_flags": "CONFLICTING RULES across documents | MISSING EVIDENCE / out of scope | Contradiction between exam_guidelines.pdf and attendance_rules.pdf regarding attendance requirement for exam eligibility. Missing evidence to resolve which rule applies.",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your query regarding exam attendance. According to the exam guidelines, a minimum of 75% attendance is required to appear for examinations, and no medical exceptions are permitted: [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]. However, the attendance rules state that students with attendance between 65% and 74% may continue if they submit a medical certificate approved by the Dean: [attendance_rules.pdf, p.1, Section 2: Medical Condonation].\n\nThese two policies appear to conflict, and we do not have additional evidence to determine which rule applies in your case. Our staff will review the situation and confirm the correct procedure for you.\n\nBest regards,\n[Your Name]\nStudent Services",
+    "status": "APPROVED",
+    "staff_notes": "Circular conflict resolved in favor of Dean-approved medical condonation.",
+    "created_at": "2026-12-05T04:21:50.717252+00:00",
+    "webhook_dispatched": true,
+    "final_response": "Dear Student,\n\nRegarding exam attendance: exam_guidelines.pdf (p.1, Section 2) specifies a strict 75% attendance requirement, whereas attendance_rules.pdf (p.1, Section 2) allows students with 65%–74% attendance to appear with a Dean-approved medical certificate.\n\nFollowing staff review of this circular conflict, your medical condonation request is approved—please submit your Dean-approved certificate to the Examination Cell before hall ticket generation.\n\nBest regards,\nCampus Helpdesk Team",
+    "edited_by_staff": true,
+    "reviewed_at": "2026-12-05T06:12:37.519674+00:00"
+  },
+  "TCK-C5E6E961": {
+    "ticket_id": "TCK-C5E6E961",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "can i attend the exam with 70% attendance",
+    "category": "policy",
+    "domains": [
+      "attendance",
+      "exam"
+    ],
+    "specialist_report": "Exam guidelines require a strict 75% attendance to appear for examinations and explicitly state that no medical exceptions or condonation will be granted under any circumstances [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]. Attendance rules also mandate a minimum of 75% attendance in each course across the semester [attendance_rules.pdf, p.1, Section 1: Minimum Attendance]. However, attendance rules provide a medical condonation provision for students whose attendance falls between 65% and 74% if they submit a medical certificate approved by the Dean [attendance_rules.pdf, p.1, Section 2: Medical Condonation]. These two provisions conflict regarding the allowance of medical exceptions for attendance below 75% [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance] vs [attendance_rules.pdf, p.1, Section 2: Medical Condonation]. The policy excerpts do not indicate whether the student has submitted a medical certificate, so the necessary evidence to resolve the conflict is missing.",
+    "citations": [
+      "[attendance_rules.pdf, p.1, Section 1: Minimum Attendance]",
+      "[attendance_rules.pdf, p.1, Section 2: Medical Condonation]",
+      "[exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]"
+    ],
+    "has_conflict": true,
+    "missing_evidence": true,
+    "reviewer_flags": "CONFLICTING RULES across documents | MISSING EVIDENCE / out of scope | Conflict between exam_guidelines.pdf (Section 2: Eligibility and Attendance) and attendance_rules.pdf (Section 2: Medical Condonation). Missing evidence: no medical certificate submitted by student.",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry regarding attendance eligibility for the upcoming exam. According to the exam guidelines, a minimum of 75% attendance is required to appear for examinations, and no medical exceptions or condonation are granted under any circumstances [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]. However, the attendance rules state that students with attendance between 65% and 74% may be allowed to sit for the exam if they submit a medical certificate approved by the Dean [attendance_rules.pdf, p.1, Section 2: Medical Condonation].\n\nThese two provisions appear to conflict, and we currently do not have evidence of a medical certificate submitted by you. Our staff will review the relevant policies and your documentation to determine which rule applies in your case. We will follow up with you as soon as a decision has been made.\n\nThank you for your understanding.\n\nBest regards,\n[Your Name]\nStudent Services",
+    "status": "PENDING_APPROVAL",
+    "staff_notes": "",
+    "created_at": "2026-12-05T05:46:59.349968+00:00",
+    "webhook_dispatched": false
+  },
+  "TCK-B0A6EDAE": {
+    "ticket_id": "TCK-B0A6EDAE",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "can i attend the exam with 70% attendance",
+    "category": "policy",
+    "domains": [
+      "attendance",
+      "exam"
+    ],
+    "specialist_report": "Exam guidelines require a strict 75% attendance to appear for examinations and explicitly state that no medical exceptions or condonation will be granted under any circumstances [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]. Attendance rules also mandate a minimum of 75% attendance in each course across the semester [attendance_rules.pdf, p.1, Section 1: Minimum Attendance]. However, attendance rules provide a medical condonation provision for students whose attendance falls between 65% and 74% if they submit a medical certificate approved by the Dean [attendance_rules.pdf, p.1, Section 2: Medical Condonation]. These two provisions conflict regarding the allowance of medical exceptions for attendance below 75% [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance] vs [attendance_rules.pdf, p.1, Section 2: Medical Condonation]. The policy excerpts do not indicate whether the student has submitted a medical certificate, so the necessary evidence to resolve the conflict is missing.",
+    "citations": [
+      "[attendance_rules.pdf, p.1, Section 1: Minimum Attendance]",
+      "[attendance_rules.pdf, p.1, Section 2: Medical Condonation]",
+      "[exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]"
+    ],
+    "has_conflict": true,
+    "missing_evidence": true,
+    "reviewer_flags": "CONFLICTING RULES across documents | MISSING EVIDENCE / out of scope | Conflict between exam_guidelines.pdf (Section 2: Eligibility and Attendance) and attendance_rules.pdf (Section 2: Medical Condonation). Missing evidence: no medical certificate submitted by student.",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry regarding attendance eligibility for the upcoming exam. According to the exam guidelines, a minimum of 75% attendance is required to appear for examinations, and no medical exceptions or condonation are granted under any circumstances [exam_guidelines.pdf, p.1, Section 2: Eligibility and Attendance]. However, the attendance rules state that students with attendance between 65% and 74% may be allowed to sit for the exam if they submit a medical certificate approved by the Dean [attendance_rules.pdf, p.1, Section 2: Medical Condonation].\n\nThese two provisions appear to conflict, and we currently do not have evidence of a medical certificate submitted by you. Our staff will review the relevant policies and your documentation to determine which rule applies in your case. We will follow up with you as soon as a decision has been made.\n\nThank you for your understanding.\n\nBest regards,\n[Your Name]\nStudent Services",
+    "status": "PENDING_APPROVAL",
+    "staff_notes": "",
+    "created_at": "2026-12-05T06:54:04.385223+00:00",
+    "webhook_dispatched": false
+  },
+  "TCK-D803381A": {
+    "ticket_id": "TCK-D803381A",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "How many books can I borrow from the library and what is the overdue fine?",
+    "category": "policy",
+    "domains": [
+      "library"
+    ],
+    "specialist_report": "You may borrow up to 4 books at a time for 14 days. The overdue fine is INR 5 per day per book. [library_rules.pdf, p.1, Section 1: Borrowing Limits] [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "citations": [
+      "[library_rules.pdf, p.1, Section 1: Borrowing Limits]",
+      "[library_rules.pdf, p.1, Section 2: Overdue Fines]"
+    ],
+    "has_conflict": false,
+    "missing_evidence": false,
+    "reviewer_flags": "",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR 5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "status": "APPROVED",
+    "staff_notes": "Verified against library_rules.pdf Section 1 and Section 2.",
+    "created_at": "2026-12-05T07:07:26.281595+00:00",
+    "webhook_dispatched": true,
+    "final_response": "Dear Student,\n\nRegarding library borrowing rules: you may borrow up to 4 books at a time for a period of 14 days [library_rules.pdf, p.1, Section 1: Borrowing Limits]. If a book is returned late, the overdue fine is INR 5 per day per book [library_rules.pdf, p.1, Section 2: Overdue Fines].\n\nBest regards,\nCampus Helpdesk Team",
+    "edited_by_staff": true,
+    "reviewed_at": "2026-12-05T07:16:29.323701+00:00"
+  },
+  "TCK-72A39A52": {
+    "ticket_id": "TCK-72A39A52",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "How many books can I borrow from the library and what is the overdue fine?",
+    "category": "policy",
+    "domains": [
+      "library"
+    ],
+    "specialist_report": "You may borrow up to 4 books at a time for 14 days. The overdue fine is INR 5 per day per book. [library_rules.pdf, p.1, Section 1: Borrowing Limits] [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "citations": [
+      "[library_rules.pdf, p.1, Section 1: Borrowing Limits]",
+      "[library_rules.pdf, p.1, Section 2: Overdue Fines]"
+    ],
+    "has_conflict": false,
+    "missing_evidence": false,
+    "reviewer_flags": "",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR 5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "status": "PENDING_APPROVAL",
+    "staff_notes": "",
+    "created_at": "2026-12-05T07:17:14.587124+00:00",
+    "webhook_dispatched": false
+  },
+  "TCK-F9CCA982": {
+    "ticket_id": "TCK-F9CCA982",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "How many books can I borrow from the library and what is the overdue fine?",
+    "category": "policy",
+    "domains": [
+      "library"
+    ],
+    "specialist_report": "You may borrow up to 4 books at a time for 14 days. The overdue fine is INR 5 per day per book. [library_rules.pdf, p.1, Section 1: Borrowing Limits] [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "citations": [
+      "[library_rules.pdf, p.1, Section 1: Borrowing Limits]",
+      "[library_rules.pdf, p.1, Section 2: Overdue Fines]"
+    ],
+    "has_conflict": false,
+    "missing_evidence": false,
+    "reviewer_flags": "",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR 5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "status": "APPROVED",
+    "staff_notes": "Verified against library_rules.pdf Section 1 and Section 2.",
+    "created_at": "2026-12-05T07:21:04.222552+00:00",
+    "webhook_dispatched": true,
+    "final_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR?5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "edited_by_staff": true,
+    "reviewed_at": "2026-12-05T07:23:46.993478+00:00"
+  },
+  "TCK-9B6EC150": {
+    "ticket_id": "TCK-9B6EC150",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "How many books can I borrow from the library and what is the overdue fine?",
+    "category": "policy",
+    "domains": [
+      "library"
+    ],
+    "specialist_report": "You may borrow up to 4 books at a time for 14 days. The overdue fine is INR 5 per day per book. [library_rules.pdf, p.1, Section 1: Borrowing Limits] [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "citations": [
+      "[library_rules.pdf, p.1, Section 1: Borrowing Limits]",
+      "[library_rules.pdf, p.1, Section 2: Overdue Fines]"
+    ],
+    "has_conflict": false,
+    "missing_evidence": false,
+    "reviewer_flags": "",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR 5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "status": "APPROVED",
+    "staff_notes": "Verified against library_rules.pdf Section 1 and Section 2.",
+    "created_at": "2026-12-05T07:29:02.134489+00:00",
+    "webhook_dispatched": true,
+    "final_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR?5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "edited_by_staff": true,
+    "reviewed_at": "2026-12-05T07:29:02.356700+00:00"
+  },
+  "TCK-C5C028C4": {
+    "ticket_id": "TCK-C5C028C4",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "How many books can I borrow from the library and what is the overdue fine?",
+    "category": "policy",
+    "domains": [
+      "library"
+    ],
+    "specialist_report": "You may borrow up to 4 books at a time for 14 days. The overdue fine is INR 5 per day per book. [library_rules.pdf, p.1, Section 1: Borrowing Limits] [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "citations": [
+      "[library_rules.pdf, p.1, Section 1: Borrowing Limits]",
+      "[library_rules.pdf, p.1, Section 2: Overdue Fines]"
+    ],
+    "has_conflict": false,
+    "missing_evidence": false,
+    "reviewer_flags": "",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR 5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "status": "APPROVED",
+    "staff_notes": "Verified against library_rules.pdf Section 1 and Section 2.",
+    "created_at": "2026-12-05T07:30:33.806353+00:00",
+    "webhook_dispatched": true,
+    "final_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR?5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "edited_by_staff": true,
+    "reviewed_at": "2026-12-05T07:30:34.277931+00:00"
+  },
+  "TCK-B1B58675": {
+    "ticket_id": "TCK-B1B58675",
+    "student_email": "vigneshwaran.aids24@cmrit.ac.in",
+    "query": "How many books can I borrow from the library and what is the overdue fine?",
+    "category": "policy",
+    "domains": [
+      "library"
+    ],
+    "specialist_report": "You may borrow up to 4 books at a time for 14 days. The overdue fine is INR 5 per day per book. [library_rules.pdf, p.1, Section 1: Borrowing Limits] [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "citations": [
+      "[library_rules.pdf, p.1, Section 1: Borrowing Limits]",
+      "[library_rules.pdf, p.1, Section 2: Overdue Fines]"
+    ],
+    "has_conflict": false,
+    "missing_evidence": false,
+    "reviewer_flags": "",
+    "requires_human": true,
+    "draft_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR 5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "status": "APPROVED",
+    "staff_notes": "Verified against library_rules.pdf Section 1 and Section 2.",
+    "created_at": "2026-12-05T07:31:34.823414+00:00",
+    "webhook_dispatched": true,
+    "final_response": "Dear Student,\n\nThank you for your inquiry. You may borrow up to 4 books at a time for a period of 14 days. If a book is returned late, the overdue fine is INR?5 per day per book.\n\n[ library_rules.pdf, p.1, Section 1: Borrowing Limits ]\n[ library_rules.pdf, p.1, Section 2: Overdue Fines ]\n\nIf you have any further questions, please let us know.\n\nBest regards,\nLibrary Services\n\nSources: [library_rules.pdf, p.1, Section 1: Borrowing Limits]; [library_rules.pdf, p.1, Section 2: Overdue Fines]",
+    "edited_by_staff": true,
+    "reviewed_at": "2026-12-05T07:31:35.208507+00:00"
+  }
+}

@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+langgraph
+crewai
+langchain-community
+faiss-cpu
+pymupdf
+fpdf2
+pydantic
+httpx
+python-dotenv
+# Embedding backends used by rag_engine.py
+sentence-transformers
+openai

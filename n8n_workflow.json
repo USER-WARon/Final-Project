@@ -1,0 +1,359 @@
+{
+  "name": "Campus Helpdesk - Intake and Dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Flow A: Intake\nPOST /webhook/campus-helpdesk\nBody: {\"student_email\": \"...\", \"query\": \"...\"}\nCreates a ticket in the orchestrator (PENDING_APPROVAL) and logs it.",
+        "height": 200,
+        "width": 1180
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000001",
+      "name": "Note Flow A",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, -120]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "campus-helpdesk",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000002",
+      "name": "Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [60, 120],
+      "webhookId": "a1f0c2d4-1111-4222-8333-444455556666"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/enquiry",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ student_email: $json.body.student_email, query: $json.body.query }) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000003",
+      "name": "Call Orchestrator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [300, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000004",
+      "name": "Respond With Ticket",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [540, 120]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000005",
+      "name": "Convert Intake Log",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [780, 120]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/.n8n-files/helpdesk_intake_{{ $('Call Orchestrator').item.json.ticket_id }}.json",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000006",
+      "name": "Write Intake Log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1020, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Flow B: Post-Approval Dispatch\nPOST /webhook/campus-approved (called by the orchestrator after staff review)\nAPPROVED: email student, then log. Otherwise: log only.",
+        "height": 200,
+        "width": 1420
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000007",
+      "name": "Note Flow B",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-20, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "campus-approved",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000008",
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [60, 540],
+      "webhookId": "b2e1d3e5-2222-4333-8444-555566667777"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c0a1b2c3-0000-4000-8000-0000000000a1",
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "APPROVED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000009",
+      "name": "Is Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [300, 540]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.body.student_email }}",
+        "subject": "=Re: Your helpdesk enquiry [{{ $json.body.ticket_id }}]",
+        "emailType": "text",
+        "message": "=Dear Student,\n\n{{ $json.body.final_response }}\n\nRegards,\nCollege Helpdesk\n(Ticket {{ $json.body.ticket_id }})",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000010",
+      "name": "Send Approved Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [540, 440]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1000000-0000-4000-8000-000000000001",
+              "name": "ticket_id",
+              "value": "={{ $('Approval Webhook').item.json.body.ticket_id }}",
+              "type": "string"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000002",
+              "name": "student_email",
+              "value": "={{ $('Approval Webhook').item.json.body.student_email }}",
+              "type": "string"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000003",
+              "name": "outcome",
+              "value": "APPROVED_AND_EMAILED",
+              "type": "string"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000004",
+              "name": "gmail_message_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000005",
+              "name": "final_response",
+              "value": "={{ $('Approval Webhook').item.json.body.final_response }}",
+              "type": "string"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000006",
+              "name": "has_conflict",
+              "value": "={{ $('Approval Webhook').item.json.body.has_conflict }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000007",
+              "name": "missing_evidence",
+              "value": "={{ $('Approval Webhook').item.json.body.missing_evidence }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000008",
+              "name": "staff_notes",
+              "value": "={{ $('Approval Webhook').item.json.body.staff_notes }}",
+              "type": "string"
+            },
+            {
+              "id": "d1000000-0000-4000-8000-000000000009",
+              "name": "logged_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000011",
+      "name": "Build Sent Log",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [780, 440]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1000000-0000-4000-8000-000000000001",
+              "name": "ticket_id",
+              "value": "={{ $('Approval Webhook').item.json.body.ticket_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000002",
+              "name": "student_email",
+              "value": "={{ $('Approval Webhook').item.json.body.student_email }}",
+              "type": "string"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000003",
+              "name": "outcome",
+              "value": "REJECTED_NO_EMAIL",
+              "type": "string"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000004",
+              "name": "gmail_message_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000005",
+              "name": "final_response",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000006",
+              "name": "has_conflict",
+              "value": "={{ $('Approval Webhook').item.json.body.has_conflict }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000007",
+              "name": "missing_evidence",
+              "value": "={{ $('Approval Webhook').item.json.body.missing_evidence }}",
+              "type": "boolean"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000008",
+              "name": "staff_notes",
+              "value": "={{ $('Approval Webhook').item.json.body.staff_notes }}",
+              "type": "string"
+            },
+            {
+              "id": "e1000000-0000-4000-8000-000000000009",
+              "name": "logged_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000012",
+      "name": "Build Rejected Log",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [540, 640]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000013",
+      "name": "Convert Final Log",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [1020, 540]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/.n8n-files/helpdesk_final_{{ $('Approval Webhook').item.json.body.ticket_id }}.json",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "5d1c0a10-0000-4000-8000-000000000014",
+      "name": "Write Final Log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1260, 540]
+    }
+  ],
+  "connections": {
+    "Intake Webhook": {
+      "main": [[{ "node": "Call Orchestrator", "type": "main", "index": 0 }]]
+    },
+    "Call Orchestrator": {
+      "main": [[{ "node": "Respond With Ticket", "type": "main", "index": 0 }]]
+    },
+    "Respond With Ticket": {
+      "main": [[{ "node": "Convert Intake Log", "type": "main", "index": 0 }]]
+    },
+    "Convert Intake Log": {
+      "main": [[{ "node": "Write Intake Log", "type": "main", "index": 0 }]]
+    },
+    "Approval Webhook": {
+      "main": [[{ "node": "Is Approved?", "type": "main", "index": 0 }]]
+    },
+    "Is Approved?": {
+      "main": [
+        [{ "node": "Send Approved Email", "type": "main", "index": 0 }],
+        [{ "node": "Build Rejected Log", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send Approved Email": {
+      "main": [[{ "node": "Build Sent Log", "type": "main", "index": 0 }]]
+    },
+    "Build Sent Log": {
+      "main": [[{ "node": "Convert Final Log", "type": "main", "index": 0 }]]
+    },
+    "Build Rejected Log": {
+      "main": [[{ "node": "Convert Final Log", "type": "main", "index": 0 }]]
+    },
+    "Convert Final Log": {
+      "main": [[{ "node": "Write Final Log", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
