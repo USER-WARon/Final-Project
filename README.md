@@ -10,9 +10,9 @@ Students ask about attendance, exams, fees and the library. Answers live in sepa
 
 | Agent | Where | Responsibility |
 |---|---|---|
-| **Enquiry Agent** | `main_orchestrator.py` (CrewAI) | Classifies the query (policy / out of scope) and extracts relevant policy domains. |
-| **Policy Specialist** | `specialist_a2a_server.py` (CrewAI, A2A server) | Retrieves policy chunks via FAISS and writes a grounded analysis with `[file, page, section]` citations; flags conflicts and missing evidence. |
-| **Response Reviewer Agent** | `main_orchestrator.py` (CrewAI) | Drafts the student-facing reply, keeps citations, explains contradictions without picking a winner, and always routes to staff approval. |
+| **Agent 1 - Orchestrator** | `main_orchestrator.py` | Creates the ticket, logs the trace, classifies domains, and routes Agent 2/3 results. |
+| **Policy Specialist** | `specialist_a2a_server.py` (CrewAI, A2A server) | Retrieves policy chunks via FAISS and writes a grounded draft with exact page/section citations. |
+| **Agent 3 - Grounding Critic** | `critic_agent.py` (FastAPI, :8002) | Audits every claim and citation, returning `SUPPORTED`, `CONTRADICTORY`, or `MISSING_EVIDENCE`. |
 
 ## Architecture
 
@@ -59,9 +59,10 @@ campus-helpdesk/
 ├── rag_engine.py
 ├── specialist_a2a_server.py
 ├── main_orchestrator.py
+├── static/index.html
 ├── n8n_workflow.json
 ├── sample_docs/        # generated
-└── tickets_db.json     # generated at runtime
+└── tickets.json        # generated at runtime
 ```
 
 ## Setup
@@ -81,24 +82,28 @@ LLM_API_KEY=<your key>
 LLM_MODEL=groq/openai/gpt-oss-20b      # or openai/gpt-4o-mini
 EMBEDDING_PROVIDER=huggingface              # or openai (then set OPENAI_API_KEY)
 SPECIALIST_A2A_URL=http://localhost:8001
+CRITIC_A2A_URL=http://localhost:8002
 N8N_APPROVAL_WEBHOOK_URL=http://localhost:5678/webhook/campus-approved
+FAISS_INDEX_DIR=faiss_index
 ```
 
 ## Run
 
-Use three terminals from the project root.
+From the project root, launch all three agents with one command:
 
 ```bash
-# 1. Generate the sample policy PDFs (once)
+# Generate the sample policy PDFs (once)
 python generate_docs.py
 
-# 2. Start the Policy Specialist (A2A server, :8001)
-python specialist_a2a_server.py
+# Re-index PDFs with filename/page/section metadata
+python rag_engine.py --reindex
 
-# 3. Start the orchestrator (:8000)
-python main_orchestrator.py
+# Start ports 8000, 8001, and 8002
+python run_agents.py
 ```
 
+To re-index and start in one command, use `python run_agents.py --reindex`.
+The single-page frontend is available at `http://localhost:8000/`.
 Check the specialist: `curl http://localhost:8001/.well-known/agent.json`
 
 ### Import the n8n workflow
@@ -152,13 +157,14 @@ curl -X POST http://localhost:8000/tickets/TCK-XXXXXXXX/review \
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /enquiry` | Run the graph up to staff approval; returns the ticket |
-| `GET /tickets[?status=]` | List tickets with citations, conflicts, drafts |
-| `GET /tickets/{id}` | Single ticket |
-| `POST /tickets/{id}/review` | Staff approve/reject (+ edit), dispatches to n8n |
+| `POST /api/query` | Run the three-agent pipeline; returns the ticket |
+| `GET /api/tickets[?status=]` | List tickets with agent traces, evidence, and drafts |
+| `POST /api/tickets/{id}/review` | Staff approve/reject (+ edit), dispatches to n8n |
+| `POST /enquiry` | Legacy orchestrator endpoint |
+| `GET /tickets[?status=]` | Legacy ticket-list endpoint |
 
 ## Notes
 
 - The sample documents intentionally contain an attendance/exam rule conflict to demonstrate escalation.
-- Tickets are stored in `tickets_db.json`; swap for a real database in production.
+- Tickets are stored in `tickets.json`; set `TICKETS_DB_PATH` in `.env` to override.
 - LLM output is validated for citations: uncited analysis is marked as missing evidence rather than presented as grounded.

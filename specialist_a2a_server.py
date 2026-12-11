@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from rag_engine import retrieve_policies
+from rag_engine import format_citation, format_passage, retrieve_policies
 
 load_dotenv()
 
@@ -86,6 +86,7 @@ class PolicyQuery(BaseModel):
 
 class SpecialistOutput(BaseModel):
     analysis: str
+    draft_response: str = ""
     conflicts_detected: bool
     missing_evidence: bool
 
@@ -147,7 +148,7 @@ def gather_evidence(pq: PolicyQuery) -> list[dict]:
 
 
 def cite(h: dict) -> str:
-    return f"[{h['source']}, p.{h['page']}, {h['section']}]"
+    return format_citation(h)
 
 
 def build_llm() -> LLM:
@@ -159,7 +160,7 @@ def build_llm() -> LLM:
 
 
 def run_specialist(query: str, evidence: list[dict]) -> SpecialistOutput:
-    context = "\n\n".join(f"{cite(h)}\n{h['text']}" for h in evidence)
+    context = "\n\n".join(format_passage(h) for h in evidence)
 
     agent = Agent(
         role="Policy Specialist",
@@ -181,16 +182,18 @@ def run_specialist(query: str, evidence: list[dict]) -> SpecialistOutput:
             "Instructions:\n"
             "1. Answer ONLY from the excerpts above.\n"
             "2. After every factual claim, add the exact citation tag copied "
-            "verbatim from the excerpts, e.g. [attendance_rules.pdf, p.1, Section 1: Minimum Attendance].\n"
+            "verbatim from the excerpts, e.g. "
+            "[attendance_rules.pdf, Page 1, Section 1: Minimum Attendance].\n"
             "3. If two excerpts give contradictory rules for the same situation, "
             "state both with their citations, say they conflict, and set "
             "conflicts_detected=true.\n"
-            "4. If the excerpts do not fully answer the query, say exactly what "
-            "is missing and set missing_evidence=true.\n"
+            "4. If the excerpts are empty, incomplete, or contradictory, do not "
+            "invent facts. State the exact limitation and set missing_evidence=true.\n"
             "5. Respond with ONLY a JSON object, no markdown fences:\n"
-            '{"analysis": "<string>", "conflicts_detected": <bool>, "missing_evidence": <bool>}'
+            '{"draft_response": "<string>", "conflicts_detected": <bool>, '
+            '"missing_evidence": <bool>}'
         ),
-        expected_output="A single JSON object with analysis, conflicts_detected, missing_evidence.",
+        expected_output="A single JSON object with draft_response, conflicts_detected, missing_evidence.",
         agent=agent,
     )
 
@@ -205,28 +208,42 @@ def parse_output(raw: str) -> SpecialistOutput:
     start, end = cleaned.find("{"), cleaned.rfind("}")
     if start != -1 and end > start:
         try:
-            return SpecialistOutput(**json.loads(cleaned[start : end + 1]))
+            parsed = json.loads(cleaned[start : end + 1])
+            if "draft_response" in parsed and "analysis" not in parsed:
+                parsed["analysis"] = parsed["draft_response"]
+            elif "analysis" in parsed and "draft_response" not in parsed:
+                parsed["draft_response"] = parsed["analysis"]
+            return SpecialistOutput(**parsed)
         except (json.JSONDecodeError, ValidationError):
             pass
     # Fallback: unstructured output; be conservative about evidence
     return SpecialistOutput(
         analysis=cleaned or "No analysis produced.",
+        draft_response=cleaned or "No analysis produced.",
         conflicts_detected=False,
         missing_evidence=True,
     )
 
 
 def build_task_response(
-    req_id, task_id: str, session_id: str, out: SpecialistOutput, citations: list[str]
+    req_id,
+    task_id: str,
+    session_id: str,
+    out: SpecialistOutput,
+    citations: list[str],
+    evidence: list[dict],
 ) -> dict:
+    draft = out.draft_response or out.analysis
     data = {
-        "analysis": out.analysis,
+        "analysis": draft,
+        "draft_response": draft,
+        "retrieved_chunks": evidence,
         "conflicts_detected": out.conflicts_detected,
         "missing_evidence": out.missing_evidence,
         "citations": citations,
     }
     parts = [
-        {"type": "text", "text": out.analysis},
+        {"type": "text", "text": draft},
         {"type": "data", "data": data},
     ]
     return {
@@ -282,19 +299,30 @@ async def a2a_endpoint(request: Request) -> JSONResponse:
         if not evidence:
             out = SpecialistOutput(
                 analysis="No relevant policy text was found for this query in the selected documents.",
+                draft_response="No relevant policy text was found for this query in the selected documents.",
                 conflicts_detected=False,
                 missing_evidence=True,
             )
-            return JSONResponse(build_task_response(req_id, task_id, session_id, out, []))
+            return JSONResponse(
+                build_task_response(req_id, task_id, session_id, out, [], [])
+            )
 
         out = await run_in_threadpool_safe(run_specialist, pq.query, evidence)
 
         allowed_tags = {cite(h) for h in evidence}
-        used = [t for t in sorted(allowed_tags) if t in out.analysis]
+        used = [t for t in sorted(allowed_tags) if t in (out.draft_response or out.analysis)]
         if not used:  # model failed to cite: never present uncited analysis as grounded
             out.missing_evidence = True
-            out.analysis += "\n\n[Warning: no verifiable citations were produced; treat as unverified.]"
-        return JSONResponse(build_task_response(req_id, task_id, session_id, out, used))
+            citation_text = "; ".join(sorted(allowed_tags))
+            out.draft_response += (
+                "\n\n[Warning: no verifiable inline citations were produced; "
+                f"treat as unverified.] Cited sources: {citation_text}"
+            )
+            out.analysis = out.draft_response
+            used = sorted(allowed_tags)
+        return JSONResponse(
+            build_task_response(req_id, task_id, session_id, out, used, evidence)
+        )
     except Exception as e:  # noqa: BLE001
         return rpc_error(req_id, INTERNAL_ERROR, "Internal error", str(e))
 

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Helpdesk Staff Review</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #172b4d; }
+    header { padding: 18px 24px; background: #183b56; color: white; }
+    main { display: grid; grid-template-columns: 280px 1fr; gap: 20px; padding: 20px; }
+    section, aside { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px #ccd; }
+    .ticket { display: block; width: 100%; margin: 8px 0; padding: 10px; border: 1px solid #ccd; background: #fff; cursor: pointer; }
+    .ticket:hover { background: #eef6ff; }
+    .step, .evidence { border-left: 4px solid #2684ff; margin: 12px 0; padding: 10px; background: #f7f9fc; }
+    .evidence { border-left-color: #36b37e; white-space: pre-wrap; }
+    textarea { width: 100%; min-height: 180px; box-sizing: border-box; padding: 10px; }
+    button { padding: 10px 16px; margin-right: 8px; cursor: pointer; }
+    .approve { background: #00875a; color: white; border: 0; }
+    .reject { background: #de350b; color: white; border: 0; }
+    .meta { color: #5e6c84; font-size: 0.9rem; }
+    #status { min-height: 24px; }
+  </style>
+</head>
+<body>
+  <header><h1>Campus Helpdesk - Staff Review</h1></header>
+  <main>
+    <aside>
+      <h2>Pending tickets</h2>
+      <div id="tickets">Loading...</div>
+    </aside>
+    <section>
+      <h2 id="ticketTitle">Select a ticket</h2>
+      <div id="ticketMeta" class="meta"></div>
+      <h3>Agent trace</h3>
+      <div id="trace"></div>
+      <h3>Cited source passages</h3>
+      <div id="evidence"></div>
+      <h3>Reviewer correction</h3>
+      <textarea id="responseBox" placeholder="Edit or override the draft response"></textarea>
+      <p><input id="staffNotes" style="width:100%;padding:8px" placeholder="Staff notes"></p>
+      <button id="approve" class="approve">Approve &amp; dispatch Gmail webhook</button>
+      <button id="reject" class="reject">Reject</button>
+      <div id="status"></div>
+    </section>
+  </main>
+  <script>
+    let selected = null;
+    const el = id => document.getElementById(id);
+    const text = (node, value) => { node.textContent = value ?? ""; };
+
+    async function loadTickets() {
+      const response = await fetch("/tickets?status=PENDING_APPROVAL");
+      const data = await response.json();
+      el("tickets").replaceChildren();
+      for (const ticket of data.tickets) {
+        const button = document.createElement("button");
+        button.className = "ticket";
+        text(button, `${ticket.ticket_id}\n${ticket.query}`);
+        button.onclick = () => showTicket(ticket);
+        el("tickets").appendChild(button);
+      }
+    }
+
+    function showTicket(ticket) {
+      selected = ticket;
+      text(el("ticketTitle"), ticket.ticket_id);
+      text(el("ticketMeta"), `${ticket.student_email} | ${ticket.critic_verdict || "pending"} | ${ticket.audit_notes || ""}`);
+      el("trace").replaceChildren();
+      for (const step of ticket.agent_trace || []) {
+        const node = document.createElement("div");
+        node.className = "step";
+        text(node, `${step.agent}\n\nINPUT\n${JSON.stringify(step.input, null, 2)}\n\nOUTPUT\n${JSON.stringify(step.output, null, 2)}`);
+        el("trace").appendChild(node);
+      }
+      el("evidence").replaceChildren();
+      for (const chunk of ticket.retrieved_chunks || []) {
+        const node = document.createElement("div");
+        node.className = "evidence";
+        const section = (chunk.section || "General").replace(/^Section\s+/i, "");
+        text(node, `[${chunk.filename || chunk.source}, Page ${chunk.page}, Section ${section}]\n${chunk.text}`);
+        el("evidence").appendChild(node);
+      }
+      el("responseBox").value = ticket.draft_response || ticket.specialist_report || "";
+      el("staffNotes").value = ticket.staff_notes || "";
+      text(el("status"), "");
+    }
+
+    async function review(action) {
+      if (!selected) return;
+      const body = {
+        action,
+        edited_response: action === "approve" ? el("responseBox").value.trim() : null,
+        staff_notes: el("staffNotes").value.trim()
+      };
+      const response = await fetch(`/tickets/${selected.ticket_id}/review`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+      });
+      const data = await response.json();
+      text(el("status"), response.ok ? `Saved: ${data.ticket.status}` : `Error: ${data.detail || response.status}`);
+      if (response.ok) loadTickets();
+    }
+
+    el("approve").onclick = () => review("approve");
+    el("reject").onclick = () => review("reject");
+    loadTickets();
+  </script>
+</body>
+</html>

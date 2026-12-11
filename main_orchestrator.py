@@ -14,14 +14,16 @@ import uvicorn
 from crewai import LLM, Agent, Crew, Process, Task
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()
 
 SPECIALIST_A2A_URL = os.getenv("SPECIALIST_A2A_URL", "http://localhost:8001").rstrip("/")
+CRITIC_A2A_URL = os.getenv("CRITIC_A2A_URL", "http://localhost:8002").rstrip("/")
 N8N_APPROVAL_WEBHOOK_URL = os.getenv("N8N_APPROVAL_WEBHOOK_URL", "").strip()
-TICKETS_DB_PATH = Path(os.getenv("TICKETS_DB_PATH", "tickets_db.json"))
+TICKETS_DB_PATH = Path(os.getenv("TICKETS_DB_PATH", "tickets.json"))
 VALID_DOMAINS = ["attendance", "exam", "fees", "library"]
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -32,17 +34,24 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # =====================================================================
 class TicketState(TypedDict, total=False):
     ticket_id: str
+    student_name: str
     student_email: str
     query: str
     category: str  # "policy" | "out_of_scope"
     domains: list[str]
     specialist_report: str
+    draft_response: str
+    retrieved_chunks: list[dict]
     citations: list[str]
     has_conflict: bool
     missing_evidence: bool
     reviewer_flags: str
     requires_human: bool
-    draft_response: str
+    critic_verdict: Literal["SUPPORTED", "CONTRADICTORY", "MISSING_EVIDENCE"]
+    critic_confidence: float
+    audit_notes: str
+    escalate_to_human: bool
+    agent_trace: list[dict]
     final_response: str
     status: Literal["PENDING_APPROVAL", "APPROVED", "REJECTED"]
     staff_notes: str
@@ -132,6 +141,14 @@ def now_iso() -> str:
 # Graph nodes
 # =====================================================================
 def enquiry_node(state: TicketState) -> TicketState:
+    save_ticket(
+        {
+            **state,
+            "status": "PENDING_APPROVAL",
+            "created_at": now_iso(),
+            "webhook_dispatched": False,
+        }
+    )
     agent = Agent(
         role="Enquiry Agent",
         goal="Classify student enquiries and identify which college policy domains apply.",
@@ -162,12 +179,18 @@ def enquiry_node(state: TicketState) -> TicketState:
     parsed = extract_json(raw) or {}
     category = parsed.get("category") if parsed.get("category") in ("policy", "out_of_scope") else "policy"
     domains = [d for d in parsed.get("domains", []) if d in VALID_DOMAINS]
-    return {"category": category, "domains": domains}
-
-
-def route_after_enquiry(state: TicketState) -> str:
-    """LangGraph routing: skip the specialist for out-of-scope questions."""
-    return "reviewer_node" if state.get("category") == "out_of_scope" else "a2a_specialist_node"
+    return {
+        "category": category,
+        "domains": domains,
+        "agent_trace": [
+            {
+                "agent": "Agent 1 - Intake & Orchestrator",
+                "input": {"query": state["query"]},
+                "output": {"category": category, "domains": domains},
+                "passed_to": "Agent 2 - Policy Retrieval & Drafting",
+            }
+        ],
+    }
 
 
 def a2a_specialist_node(state: TicketState) -> TicketState:
@@ -194,97 +217,136 @@ def a2a_specialist_node(state: TicketState) -> TicketState:
     }
     failure = {
         "citations": [],
+        "retrieved_chunks": [],
         "has_conflict": False,
         "missing_evidence": True,
     }
+    def failure_result(report: str) -> TicketState:
+        trace = state.get("agent_trace", [])
+        trace.append(
+            {
+                "agent": "Agent 2 - Policy Retrieval & Drafting",
+                "input": {
+                    "query": state["query"],
+                    "domains": state.get("domains", []),
+                },
+                "output": {
+                    "draft_response": report,
+                    "retrieved_chunks": [],
+                    "citations": [],
+                },
+                "passed_to": "Agent 3 - Grounding & Citation Critic",
+            }
+        )
+        return {
+            **failure,
+            "specialist_report": report,
+            "draft_response": report,
+            "agent_trace": trace,
+        }
+
     try:
         with httpx.Client(timeout=120.0) as client:
             resp = client.post(f"{SPECIALIST_A2A_URL}/a2a", json=payload)
             resp.raise_for_status()
             body = resp.json()
     except (httpx.HTTPError, ValueError) as e:
-        return {**failure, "specialist_report": f"Specialist agent unavailable: {e}"}
+        return failure_result(f"Specialist agent unavailable: {e}")
 
     if "error" in body:
         msg = body["error"].get("message", "unknown error")
-        return {**failure, "specialist_report": f"Specialist agent error: {msg}"}
+        return failure_result(f"Specialist agent error: {msg}")
 
     result = body.get("result", {})
     parts = result.get("status", {}).get("message", {}).get("parts", [])
     data = next((p.get("data") for p in parts if p.get("type") == "data"), None)
     if not isinstance(data, dict):
-        return {**failure, "specialist_report": "Specialist returned an unreadable response."}
+        return failure_result("Specialist returned an unreadable response.")
 
+    draft = data.get("draft_response") or data.get("analysis", "")
+    evidence = data.get("retrieved_chunks", [])
+    if not isinstance(evidence, list):
+        evidence = []
+    trace = state.get("agent_trace", [])
+    trace.append(
+        {
+            "agent": "Agent 2 - Policy Retrieval & Drafting",
+            "input": {"query": state["query"], "domains": state.get("domains", [])},
+            "output": {
+                "draft_response": draft,
+                "retrieved_chunks": evidence,
+                "citations": data.get("citations", []),
+            },
+            "passed_to": "Agent 3 - Grounding & Citation Critic",
+        }
+    )
     return {
-        "specialist_report": data.get("analysis", ""),
+        "specialist_report": draft,
+        "draft_response": draft,
+        "retrieved_chunks": evidence,
         "citations": data.get("citations", []),
         "has_conflict": bool(data.get("conflicts_detected", False)),
         "missing_evidence": bool(data.get("missing_evidence", False)),
+        "agent_trace": trace,
     }
 
 
-def reviewer_node(state: TicketState) -> TicketState:
-    out_of_scope = state.get("category") == "out_of_scope"
-    has_conflict = state.get("has_conflict", False)
-    missing = state.get("missing_evidence", False) or out_of_scope
-
-    agent = Agent(
-        role="Response Reviewer Agent",
-        goal="Draft clear, accurate, cited replies to students and flag policy contradictions for staff.",
-        backstory=(
-            "You are a careful college administrator. You never invent rules, you "
-            "keep citations exactly as given, and you are transparent when circulars "
-            "contradict each other or evidence is missing."
-        ),
-        llm=build_llm(),
-        allow_delegation=False,
-        verbose=False,
-    )
-    raw = run_single_agent(
-        agent,
-        description=(
-            f"Student query: {state['query']}\n"
-            f"Out of scope for policy documents: {out_of_scope}\n"
-            f"Specialist analysis:\n{state.get('specialist_report') or '(none)'}\n"
-            f"Citations: {state.get('citations', [])}\n"
-            f"Conflicting rules detected: {has_conflict}\n"
-            f"Missing evidence: {missing}\n\n"
-            "Write a polite, concise email reply to the student.\n"
-            "- Keep every citation tag exactly as provided, e.g. [file.pdf, p.1, Section 1: ...].\n"
-            "- If rules conflict, explain both rules with their citations and tell the "
-            "student that college staff will confirm which applies. Do NOT pick a winner.\n"
-            "- If evidence is missing or the query is out of scope, say so plainly and "
-            "that staff will follow up. Do not guess.\n"
-            "Also write a short internal note for staff listing contradictions or gaps "
-            "(empty string if none).\n"
-            'Respond with ONLY JSON: {"draft_response": "<string>", "staff_flags": "<string>"}'
-        ),
-        expected_output="A single JSON object with draft_response and staff_flags.",
-    )
-    parsed = extract_json(raw)
-    if parsed and parsed.get("draft_response"):
-        draft = str(parsed["draft_response"]).strip()
-        flags = str(parsed.get("staff_flags", "")).strip()
-    else:
-        draft, flags = raw.strip(), "Reviewer output was unstructured; check carefully."
-
-    citations = state.get("citations", [])
-    if citations and not any(c in draft for c in citations):
-        draft += "\n\nSources: " + "; ".join(citations)
-
-    auto_flags = []
-    if has_conflict:
-        auto_flags.append("CONFLICTING RULES across documents")
-    if missing:
-        auto_flags.append("MISSING EVIDENCE / out of scope")
-    reviewer_flags = " | ".join(filter(None, [*auto_flags, flags]))
-
-    return {
-        "draft_response": draft,
-        "reviewer_flags": reviewer_flags,
-        # Staff approval is always required before any email is dispatched.
+def critic_node(state: TicketState) -> TicketState:
+    """Pass Agent 2's draft and retrieved evidence to Agent 3."""
+    payload = {
+        "query": state["query"],
+        "retrieved_chunks": state.get("retrieved_chunks", []),
+        "draft_response": state.get("draft_response", ""),
+    }
+    failure = {
+        "critic_verdict": "MISSING_EVIDENCE",
+        "critic_confidence": 0.0,
+        "audit_notes": "Agent 3 could not audit the draft.",
+        "escalate_to_human": True,
         "requires_human": True,
     }
+    try:
+        with httpx.Client(timeout=120.0) as client:
+            resp = client.post(f"{CRITIC_A2A_URL}/audit", json=payload)
+            resp.raise_for_status()
+            audit = resp.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        failure["audit_notes"] = f"Agent 3 unavailable: {exc}"
+        audit = failure
+
+    verdict = audit.get("verdict")
+    if verdict not in {"SUPPORTED", "CONTRADICTORY", "MISSING_EVIDENCE"}:
+        verdict = "MISSING_EVIDENCE"
+    escalate = verdict != "SUPPORTED"
+    trace = state.get("agent_trace", [])
+    trace.append(
+        {
+            "agent": "Agent 3 - Grounding & Citation Critic",
+            "input": payload,
+            "output": {
+                "verdict": verdict,
+                "audit_notes": str(audit.get("audit_notes", "")),
+                "escalate_to_human": escalate,
+            },
+        }
+    )
+    return {
+        "critic_verdict": verdict,
+        "audit_notes": str(audit.get("audit_notes", "")),
+        "escalate_to_human": escalate,
+        "requires_human": True,
+        "agent_trace": trace,
+    }
+
+
+def route_after_critic(state: TicketState) -> str:
+    """Route unsupported drafts to escalation, supported drafts to normal approval."""
+    if (
+        state.get("critic_verdict") == "SUPPORTED"
+        and not state.get("escalate_to_human", False)
+    ):
+        return "human_approval_node"
+    return "human_escalation_node"
 
 
 def human_approval_node(state: TicketState) -> TicketState:
@@ -299,6 +361,27 @@ def human_approval_node(state: TicketState) -> TicketState:
     return update
 
 
+def human_escalation_node(state: TicketState) -> TicketState:
+    """Persist unsupported/contradictory drafts for staff correction."""
+    flags = []
+    if state.get("critic_verdict") == "CONTRADICTORY":
+        flags.append("CONTRADICTORY")
+    if state.get("critic_verdict") == "MISSING_EVIDENCE":
+        flags.append("MISSING_EVIDENCE")
+    if state.get("escalate_to_human"):
+        flags.append("ESCALATE_TO_HUMAN")
+    update: TicketState = {
+        "status": "PENDING_APPROVAL",
+        "staff_notes": "",
+        "created_at": state.get("created_at") or now_iso(),
+        "webhook_dispatched": False,
+        "reviewer_flags": " | ".join(flags),
+        "requires_human": True,
+    }
+    save_ticket({**state, **update})
+    return update
+
+
 # =====================================================================
 # Graph assembly
 # =====================================================================
@@ -306,18 +389,23 @@ def build_graph():
     g = StateGraph(TicketState)
     g.add_node("enquiry_node", enquiry_node)
     g.add_node("a2a_specialist_node", a2a_specialist_node)
-    g.add_node("reviewer_node", reviewer_node)
+    g.add_node("critic_node", critic_node)
     g.add_node("human_approval_node", human_approval_node)
+    g.add_node("human_escalation_node", human_escalation_node)
 
     g.set_entry_point("enquiry_node")
+    g.add_edge("enquiry_node", "a2a_specialist_node")
+    g.add_edge("a2a_specialist_node", "critic_node")
     g.add_conditional_edges(
-        "enquiry_node",
-        route_after_enquiry,
-        {"a2a_specialist_node": "a2a_specialist_node", "reviewer_node": "reviewer_node"},
+        "critic_node",
+        route_after_critic,
+        {
+            "human_approval_node": "human_approval_node",
+            "human_escalation_node": "human_escalation_node",
+        },
     )
-    g.add_edge("a2a_specialist_node", "reviewer_node")
-    g.add_edge("reviewer_node", "human_approval_node")
     g.add_edge("human_approval_node", END)
+    g.add_edge("human_escalation_node", END)
     return g.compile()
 
 
@@ -344,24 +432,52 @@ class EnquiryIn(BaseModel):
         return v
 
 
+class QueryIn(BaseModel):
+    name: str = Field(min_length=1)
+    student_email: str
+    question: str = Field(min_length=3)
+
+    @field_validator("student_email")
+    @classmethod
+    def valid_email(cls, v: str) -> str:
+        v = v.strip()
+        if not EMAIL_RE.match(v):
+            raise ValueError("invalid email address")
+        return v
+
+
 class ReviewIn(BaseModel):
     action: Literal["approve", "reject"]
     edited_response: Optional[str] = None
     staff_notes: Optional[str] = None
 
 
-@app.post("/enquiry")
-async def create_enquiry(body: EnquiryIn) -> dict:
+@app.get("/", response_class=HTMLResponse)
+def campus_helpdesk_frontend() -> HTMLResponse:
+    index_path = Path(__file__).with_name("static").joinpath("index.html")
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend not found")
+    return HTMLResponse(index_path.read_text(encoding="utf-8"))
+
+
+async def run_query(student_name: str, student_email: str, query: str) -> dict:
     initial: TicketState = {
         "ticket_id": f"TCK-{uuid.uuid4().hex[:8].upper()}",
-        "student_email": body.student_email,
-        "query": body.query.strip(),
+        "student_name": student_name.strip(),
+        "student_email": student_email,
+        "query": query.strip(),
         "domains": [],
         "specialist_report": "",
+        "draft_response": "",
+        "retrieved_chunks": [],
         "citations": [],
         "has_conflict": False,
         "missing_evidence": False,
-        "draft_response": "",
+        "critic_verdict": "MISSING_EVIDENCE",
+        "critic_confidence": 0.0,
+        "audit_notes": "",
+        "escalate_to_human": True,
+        "agent_trace": [],
         "status": "PENDING_APPROVAL",
         "staff_notes": "",
     }
@@ -377,12 +493,29 @@ async def create_enquiry(body: EnquiryIn) -> dict:
     return ticket
 
 
+@app.post("/enquiry")
+async def create_enquiry(body: EnquiryIn) -> dict:
+    return await run_query("", body.student_email, body.query)
+
+
+@app.post("/api/query")
+async def api_query(body: QueryIn) -> dict:
+    return await run_query(body.name, body.student_email, body.question)
+
+
 @app.get("/tickets")
 def get_tickets(
     status: Optional[Literal["PENDING_APPROVAL", "APPROVED", "REJECTED"]] = Query(default=None),
 ) -> dict:
     tickets = list_tickets(status)
     return {"count": len(tickets), "tickets": tickets}
+
+
+@app.get("/api/tickets")
+def api_get_tickets(
+    status: Optional[Literal["PENDING_APPROVAL", "APPROVED", "REJECTED"]] = Query(default=None),
+) -> dict:
+    return get_tickets(status)
 
 
 @app.get("/tickets/{ticket_id}")
@@ -453,6 +586,11 @@ async def review_ticket(ticket_id: str, body: ReviewIn) -> dict:
         "webhook_dispatched": dispatched,
         "warning": None if dispatched else "N8N_APPROVAL_WEBHOOK_URL not set; nothing was sent.",
     }
+
+
+@app.post("/api/tickets/{ticket_id}/review")
+async def api_review_ticket(ticket_id: str, body: ReviewIn) -> dict:
+    return await review_ticket(ticket_id, body)
 
 
 if __name__ == "__main__":

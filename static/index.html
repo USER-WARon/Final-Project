@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Helpdesk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="bg-indigo-900 px-6 py-5 text-white shadow">
+    <h1 class="text-2xl font-bold">Campus Helpdesk</h1>
+    <p class="text-sm text-indigo-200">Grounded policy answers with staff review</p>
+  </header>
+
+  <main class="mx-auto max-w-6xl p-6">
+    <div class="mb-6 flex gap-2">
+      <button id="studentTab" class="rounded bg-indigo-700 px-4 py-2 text-white">Student Portal</button>
+      <button id="staffTab" class="rounded bg-white px-4 py-2 text-indigo-800">Staff Reviewer</button>
+    </div>
+
+    <section id="studentPanel" class="grid gap-6 lg:grid-cols-2">
+      <div class="rounded-lg bg-white p-6 shadow">
+        <h2 class="mb-4 text-xl font-semibold">Ask a policy question</h2>
+        <form id="queryForm" class="space-y-4">
+          <label class="block">Name
+            <input name="name" required class="mt-1 w-full rounded border p-2">
+          </label>
+          <label class="block">Email
+            <input name="student_email" type="email" required class="mt-1 w-full rounded border p-2">
+          </label>
+          <label class="block">Question
+            <textarea name="question" required rows="4" class="mt-1 w-full rounded border p-2"></textarea>
+          </label>
+          <button class="rounded bg-indigo-700 px-4 py-2 text-white">Submit question</button>
+        </form>
+
+        <div class="mt-6">
+          <p class="mb-2 font-medium">One-click demos</p>
+          <div class="flex flex-wrap gap-2">
+            <button data-demo="valid" class="rounded bg-emerald-600 px-3 py-2 text-sm text-white">Valid Policy</button>
+            <button data-demo="contradictory" class="rounded bg-amber-600 px-3 py-2 text-sm text-white">Contradictory Policy</button>
+            <button data-demo="missing" class="rounded bg-red-600 px-3 py-2 text-sm text-white">Missing Evidence</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-lg bg-white p-6 shadow">
+        <h2 class="mb-4 text-xl font-semibold">Three-agent result</h2>
+        <div id="queryStatus" class="mb-3 text-sm text-slate-500"></div>
+        <div id="queryResult" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <section id="staffPanel" class="hidden grid gap-6 lg:grid-cols-3">
+      <div class="rounded-lg bg-white p-5 shadow">
+        <h2 class="mb-3 text-xl font-semibold">Tickets</h2>
+        <button id="refreshTickets" class="mb-3 rounded border px-3 py-1 text-sm">Refresh</button>
+        <div id="ticketList" class="space-y-2"></div>
+      </div>
+      <div class="rounded-lg bg-white p-5 shadow lg:col-span-2">
+        <h2 class="mb-3 text-xl font-semibold">Reviewer</h2>
+        <div id="reviewerEmpty" class="text-slate-500">Select a ticket.</div>
+        <div id="reviewer" class="hidden space-y-4">
+          <div id="auditWarning" class="rounded border-l-4 border-amber-500 bg-amber-50 p-3"></div>
+          <div>
+            <h3 class="font-semibold">Retrieved source passages</h3>
+            <div id="sourcePassages" class="mt-2 space-y-2"></div>
+          </div>
+          <label class="block font-semibold">Corrected response
+            <textarea id="editedResponse" rows="9" class="mt-2 w-full rounded border p-3"></textarea>
+          </label>
+          <label class="block font-semibold">Staff notes
+            <input id="staffNotes" class="mt-2 w-full rounded border p-2">
+          </label>
+          <button id="approveSend" class="rounded bg-emerald-700 px-4 py-2 text-white">Approve &amp; Send</button>
+          <div id="reviewStatus" class="text-sm"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const el = id => document.getElementById(id);
+    let selectedTicket = null;
+    const demoQuestions = {
+      valid: "How many books can I borrow?",
+      contradictory: "I have 70% attendance and a Dean-approved medical certificate. Can I write the semester exam?",
+      missing: "What is the refund policy for tuition fees?"
+    };
+
+    function showTab(tab) {
+      const staff = tab === "staff";
+      el("studentPanel").classList.toggle("hidden", staff);
+      el("staffPanel").classList.toggle("hidden", !staff);
+      el("studentTab").className = staff ? "rounded bg-white px-4 py-2 text-indigo-800" : "rounded bg-indigo-700 px-4 py-2 text-white";
+      el("staffTab").className = staff ? "rounded bg-indigo-700 px-4 py-2 text-white" : "rounded bg-white px-4 py-2 text-indigo-800";
+      if (staff) loadTickets();
+    }
+
+    el("studentTab").onclick = () => showTab("student");
+    el("staffTab").onclick = () => showTab("staff");
+
+    function card(title, value) {
+      const node = document.createElement("div");
+      node.className = "rounded border bg-slate-50 p-3";
+      const heading = document.createElement("h3");
+      heading.className = "font-semibold";
+      heading.textContent = title;
+      const body = document.createElement("pre");
+      body.className = "mt-2 whitespace-pre-wrap text-sm";
+      body.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+      node.append(heading, body);
+      return node;
+    }
+
+    async function submitQuery(payload) {
+      el("queryStatus").textContent = "Running three-agent pipeline...";
+      el("queryResult").replaceChildren();
+      try {
+        const response = await fetch("/api/query", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+        const ticket = await response.json();
+        if (!response.ok) throw new Error(ticket.detail || "Query failed");
+        el("queryStatus").textContent = `Ticket ${ticket.ticket_id} | ${ticket.status} | Verdict: ${ticket.critic_verdict}`;
+        const trace = ticket.agent_trace || [];
+        trace.forEach(step => el("queryResult").appendChild(card(step.agent, step.output)));
+        el("queryResult").appendChild(card("Generated answer", ticket.draft_response));
+        el("queryResult").appendChild(card("Retrieved source chunks", ticket.retrieved_chunks || []));
+      } catch (error) {
+        el("queryStatus").textContent = error.message;
+      }
+    }
+
+    el("queryForm").onsubmit = event => {
+      event.preventDefault();
+      submitQuery(Object.fromEntries(new FormData(event.currentTarget)));
+    };
+
+    document.querySelectorAll("[data-demo]").forEach(button => {
+      button.onclick = () => submitQuery({
+        name: "Demo Student",
+        student_email: "student@example.com",
+        question: demoQuestions[button.dataset.demo]
+      });
+    });
+
+    async function loadTickets() {
+      el("ticketList").textContent = "Loading...";
+      try {
+        const response = await fetch("/api/tickets");
+        const data = await response.json();
+        el("ticketList").replaceChildren();
+        data.tickets.forEach(ticket => {
+          const button = document.createElement("button");
+          button.className = "w-full rounded border p-3 text-left hover:bg-indigo-50";
+          button.textContent = `${ticket.ticket_id} | ${ticket.critic_verdict || "pending"}\n${ticket.query}`;
+          button.onclick = () => selectTicket(ticket);
+          el("ticketList").appendChild(button);
+        });
+      } catch (error) {
+        el("ticketList").textContent = error.message;
+      }
+    }
+
+    function selectTicket(ticket) {
+      selectedTicket = ticket;
+      el("reviewerEmpty").classList.add("hidden");
+      el("reviewer").classList.remove("hidden");
+      el("auditWarning").textContent = `Agent 3: ${ticket.critic_verdict || "UNKNOWN"} — ${ticket.audit_notes || "No audit notes"}`;
+      el("sourcePassages").replaceChildren();
+      (ticket.retrieved_chunks || []).forEach(chunk => {
+        const section = (chunk.section || "General").replace(/^Section\s+/i, "");
+        el("sourcePassages").appendChild(card(
+          `[${chunk.filename || chunk.source}, Page ${chunk.page}, Section ${section}]`,
+          chunk.text
+        ));
+      });
+      el("editedResponse").value = ticket.draft_response || "";
+      el("staffNotes").value = ticket.staff_notes || "";
+      el("reviewStatus").textContent = "";
+    }
+
+    el("refreshTickets").onclick = loadTickets;
+    el("approveSend").onclick = async () => {
+      if (!selectedTicket) return;
+      el("reviewStatus").textContent = "Sending...";
+      try {
+        const response = await fetch(`/api/tickets/${selectedTicket.ticket_id}/review`, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            action: "approve",
+            edited_response: el("editedResponse").value,
+            staff_notes: el("staffNotes").value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Review failed");
+        el("reviewStatus").textContent = result.webhook_dispatched ? "Approved and sent." : "Approved, but webhook was not configured.";
+        loadTickets();
+      } catch (error) {
+        el("reviewStatus").textContent = error.message;
+      }
+    };
+  </script>
+</body>
+</html>

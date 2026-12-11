@@ -1,0 +1,170 @@
+{
+  "TCK-0C04DE8B": {
+    "ticket_id": "TCK-0C04DE8B",
+    "student_name": "M Manju",
+    "student_email": "vigneshwaran08042005@gmail.com",
+    "query": "can i be present for the test with 70% of attendance and i have a medical report",
+    "category": "policy",
+    "domains": [
+      "attendance",
+      "exam"
+    ],
+    "specialist_report": "According to exam_guidelines.pdf, Section 2: Eligibility and Attendance, strict 75% attendance is required to appear for examinations and no medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket. [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance] However, attendance_rules.pdf, Section 2: Medical Condonation states that students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes. [attendance_rules.pdf, Page 1, Section 2: Medical Condonation] These two rules conflict regarding whether a student with 70% attendance and a medical report can take the exam.",
+    "draft_response": "According to exam_guidelines.pdf, Section 2: Eligibility and Attendance, strict 75% attendance is required to appear for examinations and no medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket. [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance] However, attendance_rules.pdf, Section 2: Medical Condonation states that students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes. [attendance_rules.pdf, Page 1, Section 2: Medical Condonation] These two rules conflict regarding whether a student with 70% attendance and a medical report can take the exam.",
+    "retrieved_chunks": [
+      {
+        "text": "Section 2: Eligibility and Attendance Strict 75% attendance is required to appear for examinations. NO medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket.",
+        "source": "exam_guidelines.pdf",
+        "filename": "exam_guidelines.pdf",
+        "page": 1,
+        "section": "Section 2: Eligibility and Attendance"
+      },
+      {
+        "text": "Section 2: Medical Condonation Students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes.",
+        "source": "attendance_rules.pdf",
+        "filename": "attendance_rules.pdf",
+        "page": 1,
+        "section": "Section 2: Medical Condonation"
+      },
+      {
+        "text": "Section 1: Minimum Attendance Every student must maintain a minimum of 75% attendance in each course across the semester. Attendance is calculated as classes attended divided by total classes held.",
+        "source": "attendance_rules.pdf",
+        "filename": "attendance_rules.pdf",
+        "page": 1,
+        "section": "Section 1: Minimum Attendance"
+      },
+      {
+        "text": "Section 1: Hall Ticket Rules Hall tickets are mandatory for entry to the examination hall. Students must carry a valid college ID along with the hall ticket. Hall tickets are issued at least 3 days before the first exam.",
+        "source": "exam_guidelines.pdf",
+        "filename": "exam_guidelines.pdf",
+        "page": 1,
+        "section": "Section 1: Hall Ticket Rules"
+      }
+    ],
+    "citations": [
+      "[attendance_rules.pdf, Page 1, Section 2: Medical Condonation]",
+      "[exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance]"
+    ],
+    "has_conflict": true,
+    "missing_evidence": false,
+    "requires_human": true,
+    "critic_verdict": "CONTRADICTORY",
+    "critic_confidence": 0.0,
+    "audit_notes": "All factual claims in the draft are directly supported by the retrieved passages with correct citations: 1) The requirement of strict 75% attendance and no medical exceptions is cited from [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance]. 2) The statement that students below 75% will not receive a hall ticket is also from the same source. 3) The allowance for medical condonation for attendance between 65%-74% is cited from [attendance_rules.pdf, Page 1, Section 2: Medical Condonation]. The draft’s claim that these two rules conflict is a valid inference from the contradictory evidence presented. Since the evidence itself contradicts each other regarding the eligibility of a student with 70% attendance and a medical report, the overall situation is contradictory. Therefore, the correct verdict is CONTRADICTORY.",
+    "escalate_to_human": true,
+    "agent_trace": [
+      {
+        "agent": "Agent 1 - Intake & Orchestrator",
+        "input": {
+          "query": "can i be present for the test with 70% of attendance and i have a medical report"
+        },
+        "output": {
+          "category": "policy",
+          "domains": [
+            "attendance",
+            "exam"
+          ]
+        },
+        "passed_to": "Agent 2 - Policy Retrieval & Drafting"
+      },
+      {
+        "agent": "Agent 2 - Policy Retrieval & Drafting",
+        "input": {
+          "query": "can i be present for the test with 70% of attendance and i have a medical report",
+          "domains": [
+            "attendance",
+            "exam"
+          ]
+        },
+        "output": {
+          "draft_response": "According to exam_guidelines.pdf, Section 2: Eligibility and Attendance, strict 75% attendance is required to appear for examinations and no medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket. [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance] However, attendance_rules.pdf, Section 2: Medical Condonation states that students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes. [attendance_rules.pdf, Page 1, Section 2: Medical Condonation] These two rules conflict regarding whether a student with 70% attendance and a medical report can take the exam.",
+          "retrieved_chunks": [
+            {
+              "text": "Section 2: Eligibility and Attendance Strict 75% attendance is required to appear for examinations. NO medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket.",
+              "source": "exam_guidelines.pdf",
+              "filename": "exam_guidelines.pdf",
+              "page": 1,
+              "section": "Section 2: Eligibility and Attendance"
+            },
+            {
+              "text": "Section 2: Medical Condonation Students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes.",
+              "source": "attendance_rules.pdf",
+              "filename": "attendance_rules.pdf",
+              "page": 1,
+              "section": "Section 2: Medical Condonation"
+            },
+            {
+              "text": "Section 1: Minimum Attendance Every student must maintain a minimum of 75% attendance in each course across the semester. Attendance is calculated as classes attended divided by total classes held.",
+              "source": "attendance_rules.pdf",
+              "filename": "attendance_rules.pdf",
+              "page": 1,
+              "section": "Section 1: Minimum Attendance"
+            },
+            {
+              "text": "Section 1: Hall Ticket Rules Hall tickets are mandatory for entry to the examination hall. Students must carry a valid college ID along with the hall ticket. Hall tickets are issued at least 3 days before the first exam.",
+              "source": "exam_guidelines.pdf",
+              "filename": "exam_guidelines.pdf",
+              "page": 1,
+              "section": "Section 1: Hall Ticket Rules"
+            }
+          ],
+          "citations": [
+            "[attendance_rules.pdf, Page 1, Section 2: Medical Condonation]",
+            "[exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance]"
+          ]
+        },
+        "passed_to": "Agent 3 - Grounding & Citation Critic"
+      },
+      {
+        "agent": "Agent 3 - Grounding & Citation Critic",
+        "input": {
+          "query": "can i be present for the test with 70% of attendance and i have a medical report",
+          "retrieved_chunks": [
+            {
+              "text": "Section 2: Eligibility and Attendance Strict 75% attendance is required to appear for examinations. NO medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket.",
+              "source": "exam_guidelines.pdf",
+              "filename": "exam_guidelines.pdf",
+              "page": 1,
+              "section": "Section 2: Eligibility and Attendance"
+            },
+            {
+              "text": "Section 2: Medical Condonation Students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes.",
+              "source": "attendance_rules.pdf",
+              "filename": "attendance_rules.pdf",
+              "page": 1,
+              "section": "Section 2: Medical Condonation"
+            },
+            {
+              "text": "Section 1: Minimum Attendance Every student must maintain a minimum of 75% attendance in each course across the semester. Attendance is calculated as classes attended divided by total classes held.",
+              "source": "attendance_rules.pdf",
+              "filename": "attendance_rules.pdf",
+              "page": 1,
+              "section": "Section 1: Minimum Attendance"
+            },
+            {
+              "text": "Section 1: Hall Ticket Rules Hall tickets are mandatory for entry to the examination hall. Students must carry a valid college ID along with the hall ticket. Hall tickets are issued at least 3 days before the first exam.",
+              "source": "exam_guidelines.pdf",
+              "filename": "exam_guidelines.pdf",
+              "page": 1,
+              "section": "Section 1: Hall Ticket Rules"
+            }
+          ],
+          "draft_response": "According to exam_guidelines.pdf, Section 2: Eligibility and Attendance, strict 75% attendance is required to appear for examinations and no medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket. [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance] However, attendance_rules.pdf, Section 2: Medical Condonation states that students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes. [attendance_rules.pdf, Page 1, Section 2: Medical Condonation] These two rules conflict regarding whether a student with 70% attendance and a medical report can take the exam."
+        },
+        "output": {
+          "verdict": "CONTRADICTORY",
+          "audit_notes": "All factual claims in the draft are directly supported by the retrieved passages with correct citations: 1) The requirement of strict 75% attendance and no medical exceptions is cited from [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance]. 2) The statement that students below 75% will not receive a hall ticket is also from the same source. 3) The allowance for medical condonation for attendance between 65%-74% is cited from [attendance_rules.pdf, Page 1, Section 2: Medical Condonation]. The draft’s claim that these two rules conflict is a valid inference from the contradictory evidence presented. Since the evidence itself contradicts each other regarding the eligibility of a student with 70% attendance and a medical report, the overall situation is contradictory. Therefore, the correct verdict is CONTRADICTORY.",
+          "escalate_to_human": true
+        }
+      }
+    ],
+    "status": "APPROVED",
+    "staff_notes": "",
+    "created_at": "2026-12-11T15:03:09.417361+00:00",
+    "webhook_dispatched": true,
+    "reviewer_flags": "CONTRADICTORY | ESCALATE_TO_HUMAN",
+    "final_response": "According to exam_guidelines.pdf, Section 2: Eligibility and Attendance, strict 75% attendance is required to appear for examinations and no medical exceptions or condonation will be granted under any circumstances. Students below 75% will not be issued a hall ticket. [exam_guidelines.pdf, Page 1, Section 2: Eligibility and Attendance] However, attendance_rules.pdf, Section 2: Medical Condonation states that students with attendance between 65%-74% are allowed to continue if they submit a medical certificate approved by the Dean. Certificates must be submitted within 7 days of resuming classes. [attendance_rules.pdf, Page 1, Section 2: Medical Condonation] These two rules conflict regarding whether a student with 70% attendance and a medical report can take the exam.",
+    "edited_by_staff": false,
+    "reviewed_at": "2026-12-11T15:07:05.556332+00:00"
+  }
+}
